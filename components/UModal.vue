@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { nextTick, ref, watch } from 'vue'
 import CloseIcon from '../icons/Close.vue'
 import UButton from './UButton.vue'
 
@@ -43,6 +44,30 @@ function cancel() {
     if (!p.dontCloseOnCancel) hideModal()
 }
 
+const dialog = ref<HTMLElement | null>(null)
+
+// Focus the dialog on open so Enter/Escape work even when no field is focused
+watch(() => p.modelValue, async (open) => {
+    if (!open) return
+    await nextTick()
+    if (dialog.value && !dialog.value.contains(document.activeElement)) dialog.value.focus()
+})
+
+function onKeydown(e: KeyboardEvent) {
+    if (e.defaultPrevented || e.isComposing) return
+    if (e.key === 'Escape') {
+        e.stopPropagation()
+        cancel()
+        return
+    }
+    if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
+    if (p.noFooter || p.cancelOnly || p.okDisabled || p.okLoading) return
+    const target = e.target as HTMLElement
+    if (target.closest('textarea, button, a, select, [contenteditable="true"]')) return
+    e.preventDefault()
+    ok()
+}
+
 function hideModal() {
     emit('update:modelValue', false)
 }
@@ -60,9 +85,10 @@ let sizes = {
     <transition name="fade">
         <div v-show="modelValue" class="all-center w-screen h-screen fixed left-0 top-0 z-50">
             <transition name="slide-down">
-                <div v-if="modelValue" :class="sizes[size]"
-                     class="shadow bg-bg max-w-[96vw] max-h-[96vh] relative rounded overflow-hidden flex flex-col"
-                     v-bind="$attrs">
+                <div v-if="modelValue" ref="dialog" tabindex="-1" :class="sizes[size]"
+                     class="shadow bg-bg max-w-[96vw] max-h-[96vh] relative rounded overflow-hidden flex flex-col outline-none"
+                     v-bind="$attrs"
+                     @keydown="onKeydown">
                     <div class="p-6">
                         <slot name="header">
                             <h2 class="m-0">{{ title }}</h2>
