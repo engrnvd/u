@@ -103,7 +103,7 @@ const emit = defineEmits([...inputEmits])
                         v-model="query"
                         :aria-label="label"
                         :class="query ? 'min-w-24' : 'min-w-4'"
-                        class="w-0 flex-1 border-0 bg-transparent p-0 outline-none"
+                        class="w-0 flex-1 border-0 bg-transparent !p-0 outline-none"
                         @keydown.backspace="removeLast"
                     >
                 </div>
